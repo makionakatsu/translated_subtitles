@@ -26,6 +26,7 @@ import json
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol, cast
 
 from tenacity import (
     retry,
@@ -34,7 +35,23 @@ from tenacity import (
     wait_exponential,
 )
 
+if TYPE_CHECKING:
+    from google.generativeai.generative_models import GenerativeModel
+
 logger = logging.getLogger(__name__)
+
+
+class _GeminiSDK(Protocol):
+    def configure(self, *, api_key: str) -> None: ...
+
+    @property
+    def GenerativeModel(self) -> type[GenerativeModel]: ...
+
+
+def _gemini_sdk() -> _GeminiSDK:
+    import google.generativeai as genai
+
+    return cast(_GeminiSDK, genai)
 
 # Friendly target-language labels accepted by the API; we map to Gemini-readable names.
 LANG_NAMES: dict[str, str] = {
@@ -196,8 +213,7 @@ class GeminiTranslator:
         Used by the Inspector's "AI 再翻訳" picker. Higher temperature drives
         diversity.
         """
-        import google.generativeai as genai
-
+        genai = _gemini_sdk()
         genai.configure(api_key=self._api_key)
         model = genai.GenerativeModel(
             self._model_name,
@@ -220,7 +236,12 @@ class GeminiTranslator:
         if not outputs and getattr(response, "text", None):
             outputs.append(response.text.strip())
         # De-dup while preserving order
-        unique = list(dict.fromkeys(outputs))
+        seen: set[str] = set()
+        unique: list[str] = []
+        for output in outputs:
+            if output not in seen:
+                seen.add(output)
+                unique.append(output)
         return unique[:candidates]
 
     # ── internals ───────────────────────────────────────────────────────────
@@ -242,8 +263,7 @@ class GeminiTranslator:
         glossary: Sequence[GlossaryEntry] | None,
         style_hint: str | None,
     ) -> list[str]:
-        import google.generativeai as genai
-
+        genai = _gemini_sdk()
         genai.configure(api_key=self._api_key)
         model = genai.GenerativeModel(
             self._model_name,
