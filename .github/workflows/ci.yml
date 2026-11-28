@@ -28,16 +28,16 @@ jobs:
 
       - name: Sync dependencies (cpu backend, dev tools)
         run: |
-          uv sync --extra cpu --extra dev
+          uv sync --locked --extra cpu --extra dev
 
       - name: Ruff
-        run: uv run ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Pytest (snapshot tests)
-        run: uv run pytest -ra
+        run: uv run --no-sync pytest -ra
 
       - name: Mypy (apps/api only)
-        run: uv run mypy apps/api
+        run: uv run --no-sync mypy apps/api
 
   web:
     name: Web (typecheck + build)
@@ -60,7 +60,7 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
 
       - name: Install
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm typecheck
