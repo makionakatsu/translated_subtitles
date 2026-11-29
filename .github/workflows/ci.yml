@@ -20,8 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Cache Mypy incremental data
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      - name: Restore Mypy incremental data
+        id: mypy-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .mypy_cache
           key: mypy-${{ runner.os }}-${{ runner.arch }}-py311-${{ hashFiles('uv.lock', 'pyproject.toml', '**/*.py', '**/*.pyi') }}
@@ -44,6 +45,13 @@ jobs:
           uv run --no-sync pytest -ra || status=1
           wait "$mypy_pid" || status=1
           exit "$status"
+
+      - name: Save Mypy incremental data on a cache miss
+        if: steps.mypy-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .mypy_cache
+          key: ${{ steps.mypy-cache.outputs.cache-primary-key }}
 
   web:
     name: Web (typecheck + build)
