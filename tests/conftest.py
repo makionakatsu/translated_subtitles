@@ -68,6 +68,7 @@ sys.modules.setdefault("google.generativeai", genai_mod)
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--update-snapshots",
+        dest="update_translated_subtitles_snapshots",
         action="store_true",
         default=False,
         help="Rewrite the snapshot files on disk instead of comparing.",
