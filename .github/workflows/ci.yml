@@ -68,6 +68,7 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The video editor regression uses Playwright's default headless Chromium.
       - name: Install Chromium for browser regression test
         run: pnpm exec playwright install chromium
 
