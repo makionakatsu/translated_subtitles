@@ -42,8 +42,8 @@ importers:
         specifier: 2.5.4
         version: 2.5.4
       wavesurfer.js:
-        specifier: 7.8.6
-        version: 7.8.6
+        specifier: 8.1.1
+        version: 8.1.1
       zundo:
         specifier: 2.3.0
         version: 2.3.0(zustand@5.1.0(@types/react@19.3.2)(react@19.3.1))
@@ -1969,8 +1969,8 @@ packages:
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
-  wavesurfer.js@7.8.6:
-    resolution: {integrity: sha512-EDexkMwkkQBTWruhfWQRkTtvRggtKFTPuJX/oZ5wbIZEfyww9EBeLr2mtkxzA1S8TlWPx6adY5WyjOlNYNyHSg==}
+  wavesurfer.js@8.1.1:
+    resolution: {integrity: sha512-Bcs4PqL9FKO6UfKBYW2VdDA0uK14TIYMZ2qEouyGKJNRQq4f0Xk9gMHZVyvCTRFtm0lDa16s54C21sAHmZTk+g==}
 
   which-boxed-primitive@1.1.1:
     resolution: {integrity: sha512-TbX3mj8n0odCBFVlY8AxkqcHASw3L60jIuF8jFP78az3C2YhmGvqbHBpAjTRH2/xqYunrJ9g1jSyjCjpoWzIAA==}
@@ -4120,7 +4120,7 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  wavesurfer.js@7.8.6: {}
+  wavesurfer.js@8.1.1: {}
 
   which-boxed-primitive@1.1.1:
     dependencies:
