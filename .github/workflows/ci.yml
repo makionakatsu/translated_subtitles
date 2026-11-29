@@ -23,21 +23,21 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39
 
-      - name: Set up Python
-        run: uv python install 3.11
-
       - name: Sync dependencies (cpu backend, dev tools)
         run: |
-          uv sync --locked --extra cpu --extra dev
+          uv sync --managed-python --python 3.11 --locked --extra cpu --extra dev
 
       - name: Ruff
         run: uv run --no-sync ruff check .
 
-      - name: Pytest (snapshot tests)
-        run: uv run --no-sync pytest -ra
-
-      - name: Mypy (apps/api only)
-        run: uv run --no-sync mypy apps/api
+      - name: Pytest and Mypy
+        run: |
+          uv run --no-sync mypy apps/api &
+          mypy_pid=$!
+          status=0
+          uv run --no-sync pytest -ra || status=1
+          wait "$mypy_pid" || status=1
+          exit "$status"
 
   web:
     name: Web (typecheck + build)
@@ -70,7 +70,7 @@ jobs:
 
       # The video editor regression uses Playwright's default headless Chromium.
       - name: Install Chromium for browser regression test
-        run: pnpm exec playwright install chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Test video editor
         run: pnpm exec playwright test --config=playwright.config.mjs
