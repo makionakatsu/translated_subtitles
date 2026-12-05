@@ -12,7 +12,6 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -145,8 +144,8 @@ def download_video(
         def _hook(d: dict[str, object]) -> None:
             status = d.get("status")
             if status == "downloading":
-                raw_pct = d.get("_percent_str")
-                pct_str = raw_pct.strip().rstrip("%") if isinstance(raw_pct, str) else ""
+                percent = d.get("_percent_str")
+                pct_str = percent.strip().rstrip("%") if isinstance(percent, str) else ""
                 try:
                     pct = float(pct_str)
                 except ValueError:
@@ -161,9 +160,12 @@ def download_video(
 
     info_dict: dict[str, object] | None = None
 
-    def _run(opts: dict[str, object]) -> dict[str, object] | None:
+    def _run(opts: dict[str, object]) -> dict[str, object]:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            return cast("dict[str, object] | None", ydl.extract_info(url, download=True))
+            info = ydl.extract_info(url, download=True)
+        if not isinstance(info, dict):
+            raise MediaError("yt-dlp returned no info dict")
+        return info
 
     try:
         info_dict = _run(ydl_opts)

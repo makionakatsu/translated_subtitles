@@ -12,7 +12,7 @@ hub = pytest.importorskip("huggingface_hub.utils")
 
 
 def test_model_cache_lock_uses_patched_filelock(tmp_path):
-    assert tuple(map(int, version("filelock").split("."))) >= (4, 2, 1)
+    assert tuple(map(int, version("filelock").split("."))) >= (4, 3, 0)
     path = tmp_path / "model.lock"
 
     def contend():

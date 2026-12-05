@@ -5,53 +5,76 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   python:
     name: Python (lint + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Restore Mypy incremental data
+        id: mypy-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ runner.arch }}-py311-${{ hashFiles('uv.lock', 'pyproject.toml', '**/*.py', '**/*.pyi') }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v3
-
-      - name: Set up Python
-        run: uv python install 3.11
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39
 
       - name: Sync dependencies (cpu backend, dev tools)
         run: |
-          uv sync --extra cpu --extra dev
+          uv sync --managed-python --python 3.11 --locked --extra cpu --extra dev
 
       - name: Ruff
-        run: uv run ruff check .
+        run: uv run --no-sync ruff check .
 
-      - name: Pytest (snapshot tests)
-        run: uv run pytest -ra
+      - name: Pytest and Mypy
+        run: |
+          uv run --no-sync mypy apps/api &
+          mypy_pid=$!
+          status=0
+          uv run --no-sync pytest -ra || status=1
+          wait "$mypy_pid" || status=1
+          exit "$status"
 
-      - name: Mypy (apps/api only)
-        run: uv run mypy apps/api
+      - name: Save Mypy incremental data on a cache miss
+        if: steps.mypy-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .mypy_cache
+          key: ${{ steps.mypy-cache.outputs.cache-primary-key }}
 
   web:
     name: Web (typecheck + build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
 
       - name: Install
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm typecheck
@@ -59,8 +82,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The video editor regression uses Playwright's default headless Chromium.
       - name: Install Chromium for browser regression test
-        run: pnpm exec playwright install chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Test video editor
         run: pnpm exec playwright test --config=playwright.config.mjs
